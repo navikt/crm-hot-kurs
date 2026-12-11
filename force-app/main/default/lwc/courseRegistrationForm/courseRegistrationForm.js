@@ -1,6 +1,6 @@
 import { LightningElement } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
-import createRegistration from '@salesforce/apex/CourseRegistrationController.createRegistration';
+import submitRegistration from '@salesforce/apex/CourseRegistrationController.submitRegistration';
 import getCourseFields from '@salesforce/apex/CourseRegistrationController.getCourseFields';
 import getOrganizationInfo from '@salesforce/apex/CourseRegistrationController.getOrganizationInfo';
 import icons from '@salesforce/resourceUrl/icons';
@@ -394,7 +394,7 @@ export default class CourseRegistrationForm extends NavigationMixin(LightningEle
         // Alle sjekker er passert om vi kommer hit
         const output = JSON.stringify(this.theRecord, null);
         this.isSubmitting = true;
-        createRegistration({
+        submitRegistration({
             fields: output,
             courseId: this.courseId
         })

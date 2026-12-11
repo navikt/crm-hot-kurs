@@ -11,7 +11,7 @@ jest.mock(
 );
 
 jest.mock(
-    '@salesforce/apex/CourseRegistrationController.createRegistration',
+    '@salesforce/apex/CourseRegistrationController.submitRegistration',
     () => ({
         default: jest.fn()
     }),
