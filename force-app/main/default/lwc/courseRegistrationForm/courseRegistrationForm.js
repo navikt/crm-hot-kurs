@@ -313,18 +313,6 @@ export default class CourseRegistrationForm extends NavigationMixin(LightningEle
                 this.errorMessage = 'Oppgi et gyldig heltall ≥ 1 for antall deltakere.';
                 return;
             }
-            const availableSlots = this.maxNumberOfParticipants - this.numberOfParticipants;
-            if (n > availableSlots && !(availableSlots === 0 && n === 1)) {
-                this.showError = true;
-                this.errorMessage =
-                    'Det er ikke nok ledige plasser på kurset for ' +
-                    n +
-                    ' deltaker(e). Det er for øyeblikket ' +
-                    availableSlots +
-                    ' ledige plasser. ' +
-                    'Vennligst reduser antall deltakere for å sikre en plass. For påmelding til venteliste, må kurset først være fullt og kun én deltaker kan meldes på om gangen til ventelisten.';
-                return;
-            }
         }
 
         // Organization number validation
