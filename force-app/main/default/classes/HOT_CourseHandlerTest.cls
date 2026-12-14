@@ -34,7 +34,7 @@ private class HOT_CourseHandlerTest {
         insert coursesToInsert;
     }
 
-    private static List<CourseRegistration__c> createRegistrationsBulk(
+    private static List<CourseRegistration__c> submitRegistrationsBulk(
         Id courseId,
         Map<String, Integer> statusToCount
     ) {
@@ -147,7 +147,7 @@ private class HOT_CourseHandlerTest {
         ];
 
         Map<String, Integer> statusMap = new Map<String, Integer>{ 'Påmeldt' => 1, 'Venteliste' => 2 };
-        List<CourseRegistration__c> allRegs = createRegistrationsBulk(course.Id, statusMap);
+        List<CourseRegistration__c> allRegs = submitRegistrationsBulk(course.Id, statusMap);
 
         List<CourseRegistration__c> waitlistRegs = new List<CourseRegistration__c>();
         for (CourseRegistration__c r : allRegs) {

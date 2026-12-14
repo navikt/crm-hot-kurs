@@ -7,7 +7,7 @@ public without sharing class CourseRegistrationController {
     }
 
     @AuraEnabled
-    public static RegistrationResult createRegistration(String fields, String courseId) {
+    public static RegistrationResult submitRegistration(String fields, String courseId) {
         RegistrationResult result = new RegistrationResult();
         try {
             if (String.isBlank(fields) || String.isBlank(courseId)) {
@@ -38,70 +38,84 @@ public without sharing class CourseRegistrationController {
                 return result;
             }
 
-            Integer num = (model.numberOfParticipants == null ||
+            Integer participantCount = (model.numberOfParticipants == null ||
                 model.numberOfParticipants < 1)
                 ? 1
                 : model.numberOfParticipants;
-
-            CourseRegistration__c reg = new CourseRegistration__c(
-                ContactFirstName__c = model.firstName,
-                ContactLastName__c = model.lastName,
-                ContactEmail__c = model.email,
-                ContactPhone__c = model.phone,
-                County__c = model.county,
-                CompanyName__c = model.companyName,
-                Role__c = model.role,
-                Allergies__c = model.allergies,
-                Workplace__c = model.workplace,
-                Invoice_address__c = model.invoiceAdress,
-                Invoice_reference__c = model.invoiceReference,
-                AdditionalInformation__c = model.additionalInformation,
-                TypeOfAttendance__c = model.typeOfAttendance,
-                NumberOfParticipants__c = num,
-                OrganizationName__c = model.organizationName,
-                OrganizationNumber__c = model.organizationNumber,
-                Course__c = courseId
-            );
 
             Decimal current = (course.RegistrationSignupsCount__c != null) ? course.RegistrationSignupsCount__c : 0;
             Decimal maxCap = (course.MaxNumberOfParticipants__c != null) ? course.MaxNumberOfParticipants__c : 0;
             Decimal avail = maxCap - current;
 
-            if (num <= avail) {
-                reg.Status__c = 'Påmeldt';
-                insert reg;
-                if (model.subscribeEmail == 'true') {
-                    CourseEmailSubscriberController.createCourseEmailSubscriber(courseId, model.email);
-                }
-                result.success = true;
-                result.message = 'Du vil om kort tid motta en bekreftelse på e-post.';
+            // Determine status based on availability
+            Boolean isFull = current >= maxCap;
+
+            if (isFull && participantCount > 1) {
+                result.success = false;
+                result.message = 'Det er kun mulig å melde på én deltaker om gangen til ventelisten ettersom kurset er fullt. Vennligst registrer én deltaker.';
                 return result;
             }
 
-            if (current >= maxCap) {
-                if (num > 1) {
-                    result.success = false;
-                    result.message = 'Det er kun mulig å melde på én deltaker om gangen til ventelisten ettersom kurset er fullt. Vennligst registrer én deltaker.';
-                    return result;
-                }
-                reg.Status__c = 'Venteliste';
-                insert reg;
-                if (model.subscribeEmail == 'true') {
-                    CourseEmailSubscriberController.createCourseEmailSubscriber(courseId, model.email);
-                }
-                result.success = true;
-                result.message = 'Registrering vellykket! Kurset er fullt, så du er nå satt på venteliste med 1 deltaker.';
+            if (!isFull && participantCount > avail) {
+                result.success = false;
+                result.message =
+                    'Det er ikke nok ledige plasser på kurset for ' +
+                    participantCount +
+                    ' deltaker(e). Det er for øyeblikket ' +
+                    String.valueOf(avail.intValue()) +
+                    ' ledige plasser. Vennligst reduser antall deltakere for å sikre en plass. ' +
+                    'For påmelding til venteliste, må kurset først være fullt og kun én deltaker kan meldes på om gangen til ventelisten.';
                 return result;
             }
 
-            result.success = false;
-            result.message =
-                'Det er ikke nok ledige plasser på kurset for ' +
-                num +
-                ' deltaker(e). Det er for øyeblikket ' +
-                String.valueOf(avail.intValue()) +
-                ' ledige plasser. Vennligst reduser antall deltakere for å sikre en plass. ' +
-                'For påmelding til venteliste, må kurset først være fullt og kun én deltaker kan meldes på om gangen til ventelisten.';
+            String status = isFull ? 'Venteliste' : 'Påmeldt';
+
+            List<CourseRegistration__c> invites = findInvitations(model, courseId);
+
+            // Insert or update registration based on invites
+            if (invites.isEmpty()) {
+                CourseRegistration__c reg = new CourseRegistration__c(
+                    ContactFirstName__c = model.firstName,
+                    ContactLastName__c = model.lastName,
+                    ContactEmail__c = model.email,
+                    ContactPhone__c = model.phone,
+                    County__c = model.county,
+                    CompanyName__c = model.companyName,
+                    Role__c = model.role,
+                    Allergies__c = model.allergies,
+                    Workplace__c = model.workplace,
+                    Invoice_address__c = model.invoiceAdress,
+                    Invoice_reference__c = model.invoiceReference,
+                    AdditionalInformation__c = model.additionalInformation,
+                    TypeOfAttendance__c = model.typeOfAttendance,
+                    NumberOfParticipants__c = participantCount,
+                    OrganizationName__c = model.organizationName,
+                    OrganizationNumber__c = model.organizationNumber,
+                    Course__c = courseId,
+                    Status__c = status
+                );
+
+                insert reg;
+            } else {
+                CourseRegistration__c invite = invites[0];
+
+                invite.Status__c = status;
+                invite.ContactFirstName__c = model.firstName;
+                invite.ContactLastName__c = model.lastName;
+                invite.ContactPhone__c = model.phone;
+                invite.NumberOfParticipants__c = participantCount;
+
+                update invite;
+            }
+
+            if (model.subscribeEmail == 'true') {
+                CourseEmailSubscriberController.createCourseEmailSubscriber(courseId, model.email);
+            }
+
+            result.success = true;
+            result.message = status == 'Påmeldt' 
+                ? 'Du vil om kort tid motta en bekreftelse på e-post.' 
+                : 'Registrering vellykket! Kurset er fullt, så du er nå satt på venteliste med 1 deltaker.';
             return result;
         } catch (Exception e) {
             result.success = false;
@@ -166,6 +180,21 @@ public without sharing class CourseRegistrationController {
         ];
         return !recs.isEmpty();
     }
+
+    private static List<CourseRegistration__c> findInvitations(CourseRegistrationModel model, Id courseId) {
+        if (model == null || String.isBlank(model.email) || courseId == null) {
+            return new List<CourseRegistration__c>();
+        }
+        return [
+            SELECT Id, Status__c
+            FROM CourseRegistration__c
+            WHERE 
+                Course__c = :courseId
+                AND Participant_email__c = :model.email
+                AND Status__c = 'Invitert'
+            LIMIT 1
+        ];
+    } 
 
     private static Course__c getCourseDetailsForRegistration(String courseId) {
         if (String.isBlank(courseId)) {

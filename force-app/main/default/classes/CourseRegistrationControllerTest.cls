@@ -7,7 +7,7 @@ private with sharing class CourseRegistrationControllerTest {
 
     @isTest
     static void testMissingParameters() {
-        CourseRegistrationController.RegistrationResult res1 = CourseRegistrationController.createRegistration(
+        CourseRegistrationController.RegistrationResult res1 = CourseRegistrationController.submitRegistration(
             null,
             null
         );
@@ -15,7 +15,7 @@ private with sharing class CourseRegistrationControllerTest {
         System.assert(res1.message.contains('Nødvendig informasjon mangler'));
 
         String dummy = '{"email":"x@y.com"}';
-        CourseRegistrationController.RegistrationResult res2 = CourseRegistrationController.createRegistration(
+        CourseRegistrationController.RegistrationResult res2 = CourseRegistrationController.submitRegistration(
             dummy,
             ''
         );
@@ -26,7 +26,7 @@ private with sharing class CourseRegistrationControllerTest {
     @isTest
     static void testInvalidJson() {
         // Invalid JSON yields failure
-        CourseRegistrationController.RegistrationResult res = CourseRegistrationController.createRegistration(
+        CourseRegistrationController.RegistrationResult res = CourseRegistrationController.submitRegistration(
             'not a json',
             '001000000000001'
         );
@@ -53,7 +53,7 @@ private with sharing class CourseRegistrationControllerTest {
         model.lastName = 'Id';
         model.email = 'bad.id@test.no';
 
-        CourseRegistrationController.RegistrationResult res = CourseRegistrationController.createRegistration(
+        CourseRegistrationController.RegistrationResult res = CourseRegistrationController.submitRegistration(
             JSON.serialize(model),
             deletedCourse.Id
         );
@@ -76,7 +76,7 @@ private with sharing class CourseRegistrationControllerTest {
         m.email = 'a@b.com';
         String json = JSON.serialize(m);
 
-        CourseRegistrationController.RegistrationResult res = CourseRegistrationController.createRegistration(
+        CourseRegistrationController.RegistrationResult res = CourseRegistrationController.submitRegistration(
             json,
             c.Id
         );
@@ -95,7 +95,7 @@ private with sharing class CourseRegistrationControllerTest {
         m1.email = 'a@a.com';
         m1.numberOfParticipants = 1;
         String j1 = JSON.serialize(m1);
-        CourseRegistrationController.RegistrationResult r1 = CourseRegistrationController.createRegistration(j1, c.Id);
+        CourseRegistrationController.RegistrationResult r1 = CourseRegistrationController.submitRegistration(j1, c.Id);
         System.assertEquals(true, r1.success);
         System.assert(r1.message.contains('Du vil om kort tid motta en bekreftelse på e-post.'));
     }
@@ -117,7 +117,7 @@ private with sharing class CourseRegistrationControllerTest {
         crDuplicate.county = 'Agder';
         crDuplicate.numberOfParticipants = 1;
         String j1 = JSON.serialize(crDuplicate);
-        CourseRegistrationController.RegistrationResult r1 = CourseRegistrationController.createRegistration(j1, c.Id);
+        CourseRegistrationController.RegistrationResult r1 = CourseRegistrationController.submitRegistration(j1, c.Id);
 
         Test.startTest();
         CourseRegistrationModel crDuplicate2 = new CourseRegistrationModel();
@@ -127,7 +127,7 @@ private with sharing class CourseRegistrationControllerTest {
         crDuplicate2.phone = '99999999';
         crDuplicate2.county = 'Agder';
         String j2 = JSON.serialize(crDuplicate2);
-        CourseRegistrationController.RegistrationResult r2 = CourseRegistrationController.createRegistration(j2, c.Id);
+        CourseRegistrationController.RegistrationResult r2 = CourseRegistrationController.submitRegistration(j2, c.Id);
         Test.stopTest();
         System.assertEquals(false, r2.success);
         System.assert(r2.message.contains('allerede påmeldt'));
@@ -145,7 +145,7 @@ private with sharing class CourseRegistrationControllerTest {
         m.numberOfParticipants = 2;
         String j = JSON.serialize(m);
 
-        CourseRegistrationController.RegistrationResult res = CourseRegistrationController.createRegistration(j, c.Id);
+        CourseRegistrationController.RegistrationResult res = CourseRegistrationController.submitRegistration(j, c.Id);
         System.assertEquals(false, res.success);
         System.assert(res.message.contains('ikke nok ledige plasser'));
     }
@@ -171,7 +171,7 @@ private with sharing class CourseRegistrationControllerTest {
         mw.email = 'm@w.com';
         mw.numberOfParticipants = 2;
         String jm = JSON.serialize(mw);
-        CourseRegistrationController.RegistrationResult rm = CourseRegistrationController.createRegistration(jm, c.Id);
+        CourseRegistrationController.RegistrationResult rm = CourseRegistrationController.submitRegistration(jm, c.Id);
         System.assertEquals(false, rm.success);
         System.assert(rm.message.contains('én deltaker'));
 
@@ -181,7 +181,7 @@ private with sharing class CourseRegistrationControllerTest {
         sw.email = 's@w.com';
         sw.numberOfParticipants = 1;
         String js = JSON.serialize(sw);
-        CourseRegistrationController.RegistrationResult rs = CourseRegistrationController.createRegistration(js, c.Id);
+        CourseRegistrationController.RegistrationResult rs = CourseRegistrationController.submitRegistration(js, c.Id);
         System.assertEquals(true, rs.success);
         System.assert(rs.message.contains('venteliste'));
     }

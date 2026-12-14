@@ -16,7 +16,7 @@ public with sharing class CourseRegistrationHelperTest {
         return course;
     }
 
-    private static CourseRegistration__c createRegistration(Id courseId, String status, Integer participants) {
+    private static CourseRegistration__c submitRegistration(Id courseId, String status, Integer participants) {
         CourseRegistration__c registration = new CourseRegistration__c(
             ContactFirstName__c = 'Test',
             ContactLastName__c = 'User',
@@ -54,7 +54,7 @@ public with sharing class CourseRegistrationHelperTest {
     @isTest
     static void testCapacityValidationBlocksWhenExceedingLimitWithExistingRegistrations() {
         Course__c course = createCourse(3);
-        createRegistration(course.Id, 'Påmeldt', 2);
+        submitRegistration(course.Id, 'Påmeldt', 2);
 
         CourseRegistration__c pending = new CourseRegistration__c(
             Course__c = course.Id,
@@ -81,11 +81,11 @@ public with sharing class CourseRegistrationHelperTest {
     @isTest
     static void testUpdateCourseWaitlistPromotions() {
         Course__c course = createCourse(2);
-        CourseRegistration__c firstAttendee = createRegistration(course.Id, 'Påmeldt', 1);
-        createRegistration(course.Id, 'Påmeldt', 1);
+        CourseRegistration__c firstAttendee = submitRegistration(course.Id, 'Påmeldt', 1);
+        submitRegistration(course.Id, 'Påmeldt', 1);
 
-        CourseRegistration__c waitlistOldest = createRegistration(course.Id, 'Venteliste', 1);
-        CourseRegistration__c waitlistNewest = createRegistration(course.Id, 'Venteliste', 1);
+        CourseRegistration__c waitlistOldest = submitRegistration(course.Id, 'Venteliste', 1);
+        CourseRegistration__c waitlistNewest = submitRegistration(course.Id, 'Venteliste', 1);
 
         firstAttendee.Status__c = 'Avmeldt';
         update firstAttendee;
